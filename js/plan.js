@@ -7,7 +7,6 @@ const PHASES = [
   { from: 36, to: 50, name: "সময় ধরে", note: "আসল পরীক্ষার সময় মেনে পুরো সেকশন" },
   { from: 51, to: 60, name: "মক টেস্ট", note: "পুরো পরীক্ষা, ভুলের খাতা, তারপর বিশ্রাম" },
 ];
-const MOCKS = [7, 14, 21, 28, 35, 42, 50, 52, 55, 58];
 const PLAN = `
 পরীক্ষাটা চিনে নিন|M:20:IELTS-এর চার অংশের সময় আর প্রশ্নসংখ্যা নিজের খাতায় লিখুন। Academic না General Training, কোনটা আপনার লাগবে ঠিক করুন।|R:25:প্রথম passage-টা সময় না দেখে পড়ুন, তারপর উত্তর দিন। আজকের স্কোরটা লিখে রাখুন, Day 50-এ মেলাবেন।@reading-1|S:10:নিজের নাম, বাসা আর পড়াশোনা নিয়ে ১ মিনিট কথা বলে রেকর্ড করুন। রেকর্ডিংটা মুছবেন না।@speaking
 Present tense ঠিক করা|G:30:Present simple আর present continuous-এর পার্থক্য পড়ুন। নিজের দৈনন্দিন রুটিন নিয়ে ১০টা বাক্য লিখুন।|L:20:প্রথম listening-টা দুবার শুনুন: প্রথমবার শুধু মূল কথা, দ্বিতীয়বার উত্তর।@listening-1|S:10:আপনার একটা সাধারণ দিন কেমন কাটে, ২ মিনিট বলুন।@speaking
@@ -72,7 +71,16 @@ Speaking আর Writing|S:30:পুরো interview।@speaking|W:40:একট�
 `.trim().split("\n").map((l, i) => {
   const [title, ...ts] = l.split("|"), d = i + 1;
   const tasks = ts.map((t) => { const m = t.match(/^(\w):(\d+):(.*?)(?:@([\w-]+))?$/); return { k: m[1], min: +m[2], text: m[3], link: m[4] }; });
-  if (d < 60) { const set = (i % 20) + 1; tasks.push({ k: "V", min: d <= 20 ? 15 : 10, text: d <= 20 ? `নতুন ৮টা শব্দ, সেট ${set}: কার্ড দেখুন, তারপর নিজে একটা করে বাক্য লিখুন।` : `সেট ${set}-এর কুইজ আবার দিন, ভুল শব্দগুলো খাতায় তুলুন।`, link: "vocab-" + set }); }
+  if (d < 60) { const set = (i % 20) + 1; const sn = String(set).replace(/\d/g, (c) => "০১২৩৪৫৬৭৮৯"[c]); tasks.push({ k: "V", min: d <= 20 ? 15 : 10, text: d <= 20 ? `নতুন ৮টা শব্দ, সেট ${sn}: কার্ড দেখুন, তারপর নিজে একটা করে বাক্য লিখুন।` : `সেট ${sn}-এর কুইজ আবার দিন, ভুল শব্দগুলো খাতায় তুলুন।`, link: "vocab-" + set }); }
   return { d, title, tasks, min: tasks.reduce((a, t) => a + t.min, 0) };
 });
 const SKILL = { L: "Listening", R: "Reading", W: "Writing", S: "Speaking", G: "Grammar", M: "পরীক্ষা", V: "Vocabulary" };
+/* শিক্ষক CRM-এ যে দিন বদলেছেন, সেটা উপরের তালিকার জায়গায় বসে। না বদলানো দিন যেমন আছে তেমনই থাকে। */
+const BASE = [...PLAN];
+function useDays(rows) {
+  BASE.forEach((b, i) => (PLAN[i] = b));
+  (Array.isArray(rows) ? rows : []).forEach((r) => {
+    const d = +r.day, tasks = (Array.isArray(r.tasks) ? r.tasks : []).filter((t) => t && SKILL[t.k] && t.text).map((t) => ({ k: t.k, min: Math.max(0, +t.min || 0), text: String(t.text), link: /^[a-z]+(-\d+)?$/.test(t.link || "") ? t.link : "", url: /^https?:\/\//i.test(t.url || "") ? t.url : "" }));
+    if (d >= 1 && d <= 60 && r.title && tasks.length) PLAN[d - 1] = { d, title: String(r.title), note: String(r.note || ""), tasks, min: tasks.reduce((a, t) => a + t.min, 0) };
+  });
+}
